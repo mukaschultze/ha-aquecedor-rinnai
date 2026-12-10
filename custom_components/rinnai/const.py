@@ -80,7 +80,7 @@ SENSORS = [
     Sensor("serial_number",                   None,    None,        Platform.SENSOR,         None,                               False,   True ),
     Sensor("uptime",                          1,       "s",         Platform.SENSOR,         SensorDeviceClass.DURATION,         False,   False),
     Sensor("mac_address",                     None,    None,        Platform.SENSOR,         None,                               False,   True ),
-    Sensor("wifi_signal",                     1,       "dB",        Platform.SENSOR,         SensorDeviceClass.SIGNAL_STRENGTH,  True,    True ),
+    Sensor("wifi_signal",                     1,       "dBm",       Platform.SENSOR,         SensorDeviceClass.SIGNAL_STRENGTH,  True,    True ),
 
     Sensor("water_usage",                     1,       "L",         Platform.SENSOR,         SensorDeviceClass.WATER,            True,    False),
     Sensor("gas_usage",                       1,       "kcal",      Platform.SENSOR,         SensorDeviceClass.ENERGY,           True,    False),
