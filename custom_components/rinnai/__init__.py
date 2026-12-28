@@ -39,6 +39,10 @@ PLATFORMS = [
 ]
 _LOGGER = logging.getLogger(__name__)
 
+# Without it aiohttp waits up to 5 minutes for a stalled response, and since
+# requests are serialized by a lock, every other poll waits with it.
+REQUEST_TIMEOUT = aiohttp.ClientTimeout(total=10)
+
 
 async def async_setup(hass, config):
     hass.data[DOMAIN] = {}
@@ -153,15 +157,16 @@ class RinnaiHeater:
 
         async with self._lock:
             try:
-                res = await self._client.get(f"http://{self._host}/{endpoint}")
+                res = await self._client.get(f"http://{self._host}/{endpoint}", timeout=REQUEST_TIMEOUT)
                 read = await res.text()
                 self._last_success = time.time()
                 return read.split(",")
             except aiohttp.client_exceptions.ServerDisconnectedError:
                 return True  # not even an empty response, the priority endpoint simply closes the TCP connection
-            except aiohttp.client_exceptions.ClientConnectorError:
-                return False
-            except aiohttp.client_exceptions.ServerTimeoutError:
+            except (aiohttp.ClientError, TimeoutError) as ex:
+                # expected on a weak Wi-Fi link, the next poll tries again and
+                # is_connected() reports the device as unavailable if it persists
+                _LOGGER.debug(f"Failed to fetch /{endpoint} data: {ex!r}")
                 return False
             except Exception:
                 _LOGGER.exception(f"Error fetching /{endpoint} data", exc_info=True)
