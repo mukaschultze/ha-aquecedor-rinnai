@@ -27,6 +27,12 @@ async def async_setup_entry(hass, entry, async_add_entities):
 
 
 class RinnaiHeaterWaterHeater(WaterHeaterEntity):
+    # Home Assistant 2026.11 renamed the temperature members to native_* and
+    # removes the old names in 2027.11. Both are provided so that older versions
+    # keep working.
+    _attr_native_temperature_unit = UnitOfTemperature.CELSIUS
+    _attr_temperature_unit = UnitOfTemperature.CELSIUS
+
     def __init__(self, heater):
         self._heater = heater
 
@@ -36,7 +42,6 @@ class RinnaiHeaterWaterHeater(WaterHeaterEntity):
 
         self._attr_min_temp = 35
         self._attr_max_temp = 60
-        self._attr_temperature_unit = UnitOfTemperature.CELSIUS
         self._attr_operation_list = [STATE_GAS, STATE_OFF]
         self._attr_supported_features = (
             WaterHeaterEntityFeature.OPERATION_MODE | WaterHeaterEntityFeature.TARGET_TEMPERATURE
@@ -53,14 +58,22 @@ class RinnaiHeaterWaterHeater(WaterHeaterEntity):
         self.schedule_update_ha_state()
 
     @property
-    def current_temperature(self):
+    def native_current_temperature(self):
         if "water_outlet_temperature" in self._heater.data:
             return float(self._heater.data["water_outlet_temperature"]) * 0.01
 
     @property
-    def target_temperature(self):
+    def native_target_temperature(self):
         if "target_temperature_raw" in self._heater.data:
             return TEMPERATURES_MAP[self._heater.data["target_temperature_raw"]] * 0.01
+
+    @property
+    def current_temperature(self):
+        return self.native_current_temperature
+
+    @property
+    def target_temperature(self):
+        return self.native_target_temperature
 
     @property
     def is_on(self):
@@ -84,7 +97,7 @@ class RinnaiHeaterWaterHeater(WaterHeaterEntity):
         nearest_temperature = min(TEMPERATURES_MAP.values(), key=lambda x: abs(x - temperature))
         nearest_temperature_index = list(TEMPERATURES_MAP.values()).index(nearest_temperature)
 
-        current_temperature = self.target_temperature * 100
+        current_temperature = self.native_target_temperature * 100
         current_temperature_index = list(TEMPERATURES_MAP.values()).index(current_temperature)
 
         steps = nearest_temperature_index - current_temperature_index
